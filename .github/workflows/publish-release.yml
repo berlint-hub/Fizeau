@@ -1,6 +1,10 @@
 name: Publish tested custom release
 
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/b67c37a1-fizeau]
+    paths: [.github/workflows/publish-release.yml]
 
 permissions:
   actions: read
