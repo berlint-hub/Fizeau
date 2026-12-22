@@ -1,0 +1,39 @@
+name: Publish tested custom release
+
+on: workflow_dispatch
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: v2.8.3-custom.1
+    steps:
+    - name: Verify tested build
+      run: |
+        set -eu
+        gh run view 39096082976 --json conclusion,headSha > run.json
+        jq -e '.conclusion == "success" and .headSha == "c38a756e17b97dbf3566b77a1e6510faeda67a69"' run.json
+        gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' | grep -x true
+
+    - uses: actions/download-artifact@v4
+      with:
+        name: Fizeau
+        path: release-assets
+        run-id: 39096082976
+        github-token: ${{ github.token }}
+
+    - name: Validate and publish original installation ZIP
+      working-directory: release-assets
+      run: |
+        set -eu
+        test "$(find . -maxdepth 1 -name 'Fizeau-*.zip' | wc -l)" -eq 1
+        unzip -t Fizeau-*.zip
+        sha256sum Fizeau-*.zip > SHA256SUMS
+        gh release upload "$RELEASE_TAG" Fizeau-*.zip SHA256SUMS
+        gh release edit "$RELEASE_TAG" --draft=false --latest
